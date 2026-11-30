@@ -77,6 +77,7 @@ set(ANVIL_SOURCES
     "${IMGUI_PATH}/misc/freetype/imgui_freetype.cpp"
     "${RLIMGUI_PATH}/rlImGui.cpp"
     src/anvil2/math/vec2.cpp
+    src/anvil2/layout/layout.cpp
     src/anvil2/random/random.cpp
     src/anvil2/tween/tween.cpp
 )
