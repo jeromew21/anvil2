@@ -28,6 +28,16 @@ set(PHYSFS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/physfs")
 set(FRAMEFLOW_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/frameflow")
 set(SPDLOG_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/spdlog-1.17.0")
 
+if (ANVIL2_BUILD_SDL)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${SDL_PATH}")
+
+    set(PLATFORM "SDL" CACHE STRING "" FORCE)
+    set(SDL_VERSION "3" CACHE STRING "" FORCE)
+endif()
+
 set(BUILD_EXAMPLES OFF)
 set(BUILD_GAMES OFF)
 add_subdirectory("${RAYLIB_PATH}")
@@ -52,11 +62,6 @@ add_subdirectory("${FMT_PATH}")
 add_subdirectory("${FRAMEFLOW_PATH}")
 
 add_subdirectory("${SPDLOG_PATH}")
-
-if (ANVIL2_BUILD_SDL)
-    add_subdirectory("${SDL_PATH}")
-endif()
-
 
 if (ANVIL2_BUILD_LUA)
     set(LUA_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/Lua-5.4.7")
