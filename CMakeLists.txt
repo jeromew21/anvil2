@@ -61,6 +61,7 @@ add_subdirectory("${FMT_PATH}")
 
 add_subdirectory("${FRAMEFLOW_PATH}")
 
+set(SPDLOG_FMT_EXTERNAL ON CACHE BOOL "" FORCE)
 add_subdirectory("${SPDLOG_PATH}")
 
 if (ANVIL2_BUILD_LUA)

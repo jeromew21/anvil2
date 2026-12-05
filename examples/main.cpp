@@ -12,6 +12,7 @@
 
 #include <ankerl/unordered_dense.h>
 #include <moodycamel/concurrentqueue.h>
+#include <spdlog/spdlog.h>
 
 
 #include <raylib.h>
@@ -61,6 +62,7 @@ int main(int argc, char* argv[]) {
     });
     signal.connect([]{
         fmt::println("Signal triggered (2)");
+	spdlog::info("it did get triggered!");
     });
 
     signal.emit();
