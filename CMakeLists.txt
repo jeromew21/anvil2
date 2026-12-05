@@ -112,6 +112,7 @@ target_link_libraries(anvil2 PUBLIC
     fmt::fmt
     PhysFS::PhysFS
     spdlog::spdlog
+    SDL3::SDL3
 )
 
 if (ANVIL2_BUILD_LUA)
