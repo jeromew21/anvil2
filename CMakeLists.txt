@@ -5,6 +5,7 @@ option(ANVIL2_BUILD_LUA "Build Lua scripting support" ON)
 option(ANVIL2_BUILD_BOX2D "Build Box2D support" ON)
 option(ANVIL2_BUILD_EXAMPLES "Build examples" ON)
 option(ANVIL2_BUILD_DOCS "Build documentation" OFF)
+option(ANVIL2_BUILD_SDL "Build SDL" ON)
 
 option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
 
@@ -17,6 +18,7 @@ endif()
 
 # Core dependencies
 set(IMGUI_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/imgui-1.92.7")
+set(SDL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/SDL-release-3.4.20")
 set(RAYLIB_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/raylib-6.2")
 set(RLIMGUI_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/rlImGui-Raylib_6_0")
 set(FREETYPE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/freetype-2.15.0")
@@ -50,6 +52,10 @@ add_subdirectory("${FMT_PATH}")
 add_subdirectory("${FRAMEFLOW_PATH}")
 
 add_subdirectory("${SPDLOG_PATH}")
+
+if (ANVIL2_BUILD_SDL)
+    add_subdirectory("${SDL_PATH}")
+endif()
 
 
 if (ANVIL2_BUILD_LUA)
