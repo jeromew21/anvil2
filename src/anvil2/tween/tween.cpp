@@ -84,6 +84,7 @@ Tween *TweenManager::create_tween_from_to(float *target, float start_value,
 }
 
 // should this do something?
+// is this safe??
 void TweenManager::clear() { tween_list.clear(); }
 
 /**
