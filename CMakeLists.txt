@@ -92,6 +92,7 @@ set(ANVIL_SOURCES
     src/anvil2/layout/layout.cpp
     src/anvil2/random/random.cpp
     src/anvil2/tween/tween.cpp
+    src/anvil2/particle_system/particle_system.cpp
 )
 
 add_library(anvil2 STATIC ${ANVIL_SOURCES})

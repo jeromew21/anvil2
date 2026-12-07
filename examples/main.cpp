@@ -6,24 +6,24 @@
  * - Lua integration
  * - anvil2 utilities (signal, defer, random)
  */
-#include "anvil2/signal/signal.hpp"
 #include "anvil2/defer/defer.hpp"
 #include "anvil2/random/random.hpp"
+#include "anvil2/signal/signal.hpp"
+#include "anvil2/particle_system/particle_system.h"
 
 #include <ankerl/unordered_dense.h>
 #include <moodycamel/concurrentqueue.h>
 #include <spdlog/spdlog.h>
 
-
-#include <raylib.h>
-#include <rlImGui.h>	// include the API header
 #include <imgui.h>
+#include <raylib.h>
+#include <rlImGui.h> // include the API header
 
 #include <fmt/core.h>
 
 #include <sol/sol.hpp>
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[]) {
     fmt::println("Hello, World!");
     moodycamel::ConcurrentQueue<int> q;
     q.enqueue(25);
@@ -32,11 +32,12 @@ int main(int argc, char* argv[]) {
 
     Signal<> signal;
 
-    Defer defer([&]{
+    Defer defer([&] {
         fmt::println("Deferred execution");
 
         for (int i = 0; i < 10; ++i) {
-            fmt::println("Random number {}: {}", i, rnd::random_integer(0, 100));
+            fmt::println("Random number {}: {}", i,
+                         rnd::random_integer(0, 100));
         }
 
         signal.emit();
@@ -44,7 +45,10 @@ int main(int argc, char* argv[]) {
 
     sol::state lua;
     int x = 0;
-    lua.set_function("beep", [&x]{ ++x; fmt::println("fooo {}", rnd::random()); });
+    lua.set_function("beep", [&x] {
+        ++x;
+        fmt::println("fooo {}", rnd::random());
+    });
     lua.script("beep()");
     assert(x == 1);
 
@@ -57,24 +61,25 @@ int main(int argc, char* argv[]) {
     const int screenWidth = 800;
     const int screenHeight = 450;
 
-    signal.connect([]{
-        fmt::println("Signal triggered");
-    });
-    signal.connect([]{
+    signal.connect([] { fmt::println("Signal triggered"); });
+    signal.connect([] {
         fmt::println("Signal triggered (2)");
-	spdlog::info("it did get triggered!");
+        spdlog::info("it did get triggered!");
     });
 
     signal.emit();
+    auto confetti = make_confetti_emitter({640.0f, 700.0f});
 
-    InitWindow(screenWidth, screenHeight, "raylib [core] example - basic window");
+    InitWindow(screenWidth, screenHeight,
+               "raylib [core] example - basic window");
 
-    SetTargetFPS(60);               // Set our game to run at 60 frames-per-second
+    SetTargetFPS(60); // Set our game to run at 60 frames-per-second
     //--------------------------------------------------------------------------------------
 
-    rlImGuiSetup(true); 	// sets up ImGui with ether a dark or light default theme
+    rlImGuiSetup(
+        true); // sets up ImGui with ether a dark or light default theme
     // Main game loop
-    while (!WindowShouldClose())    // Detect window close button or ESC key
+    while (!WindowShouldClose()) // Detect window close button or ESC key
     {
         // Update
         //----------------------------------------------------------------------------------
@@ -84,22 +89,34 @@ int main(int argc, char* argv[]) {
         // Draw
         //----------------------------------------------------------------------------------
         BeginDrawing();
-            rlImGuiBegin();			// starts the ImGui content mode. Make all ImGui calls after this
-            {
-                ImGui::Begin("hello");
-                ImGui::End();
-                ClearBackground(RAYWHITE);
-                DrawText("Congrats! You created your first window!", 190, 200, 20, LIGHTGRAY);
+        rlImGuiBegin(); // starts the ImGui content mode. Make all ImGui calls
+                        // after this
+        {
+            ImGui::Begin("hello");
+            ImGui::End();
+            ClearBackground(RAYWHITE);
+            DrawText("Congrats! You created your first window!", 190, 200, 20,
+                     LIGHTGRAY);
+
+            if (IsKeyPressed(KEY_SPACE)) {
+                confetti.position = {GetScreenWidth() * 0.5f,
+                                     GetScreenHeight() * 0.85f};
+                confetti.restart();
             }
-            rlImGuiEnd();			// ends the ImGui content mode. Make all ImGui calls before this
+
+            confetti.update(GetFrameTime());
+            confetti.draw();
+        }
+        rlImGuiEnd(); // ends the ImGui content mode. Make all ImGui calls
+                      // before this
         EndDrawing();
         //----------------------------------------------------------------------------------
     }
 
-    rlImGuiShutdown();		// cleans up ImGui
+    rlImGuiShutdown(); // cleans up ImGui
     // De-Initialization
     //--------------------------------------------------------------------------------------
-    CloseWindow();        // Close window and OpenGL context
+    CloseWindow(); // Close window and OpenGL context
     //--------------------------------------------------------------------------------------
 
     return 0;
