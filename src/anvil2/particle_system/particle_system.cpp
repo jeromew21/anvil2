@@ -128,35 +128,3 @@ void ParticleEmitter::draw() const {
         }
     }
 }
-
-ParticleEmitter make_confetti_emitter(Vector2 pos) {
-    ParticleEmitter e{
-        .position = pos,
-        .one_shot = true,
-        .explosiveness = 0.9f,
-        .amount = 120,
-        .lifetime = 2.8f,
-        .lifetime_randomness = 0.35f,
-        .direction = {0.0f, -1.0f},
-        .spread = 55.0f,
-        .velocity_min = 250.0f,
-        .velocity_max = 650.0f,
-        .gravity = {0.0f, 480.0f},
-        .damping = 1.8f,
-        .angular_vel_min = -420.0f,
-        .angular_vel_max = 420.0f,
-        .size_min = {5.0f, 9.0f},
-        .size_max = {8.0f, 15.0f},
-        .shape = ParticleShape::Rect,
-        .palette = {
-            {244, 67, 54, 255},
-            {255, 193, 7, 255},
-            {76, 175, 80, 255},
-            {33, 150, 243, 255},
-            {156, 39, 176, 255},
-            {255, 112, 67, 255},
-        },
-        .palette_count = 6,
-    };
-    return e;
-}

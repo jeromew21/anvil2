@@ -60,5 +60,3 @@ struct ParticleEmitter {
     void update(float dt);
     void draw() const;
 };
-
-ParticleEmitter make_confetti_emitter(Vector2 pos);
