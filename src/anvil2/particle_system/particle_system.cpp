@@ -36,13 +36,14 @@ void spawn_particle(const ParticleEmitter &e, Particle &p) {
     p.color = e.palette[idx];
 }
 
-void emit_one(ParticleEmitter &e) {
+bool emit_one(ParticleEmitter &e) {
     for (auto &p : e.pool) {
         if (!p.active) {
             spawn_particle(e, p);
-            return;
+            return true;
         }
     }
+    return false;
 }
 } // namespace
 
@@ -52,15 +53,8 @@ void ParticleEmitter::restart() {
     }
     emitting = true;
     emit_accum = 0.0f;
+    cycle_timer = 0.0f;
     emitted_in_cycle = 0;
-
-    if (explosiveness >= 0.999f) {
-        for (int i = 0; i < amount; ++i) {
-            emit_one(*this);
-        }
-        emitted_in_cycle = amount;
-        if (one_shot) emitting = false;
-    }
 }
 
 void ParticleEmitter::update(float dt) {
@@ -68,23 +62,7 @@ void ParticleEmitter::update(float dt) {
         pool.resize(static_cast<size_t>(amount));
     }
 
-    if (emitting && explosiveness < 0.999f) {
-        float active_window = lifetime * (1.0f - explosiveness);
-        float rate = (active_window > 0.001f) ? (static_cast<float>(amount) / active_window) : 1e6f;
-        emit_accum += rate * dt;
-
-        while (emit_accum >= 1.0f) {
-            emit_one(*this);
-            emit_accum -= 1.0f;
-            emitted_in_cycle++;
-
-            if (one_shot && emitted_in_cycle >= amount) {
-                emitting = false;
-                break;
-            }
-        }
-    }
-
+    // 1. Update and free expired particles FIRST so slots are available this frame
     float drag = std::exp(-damping * dt);
     for (auto &p : pool) {
         if (!p.active) continue;
@@ -100,6 +78,70 @@ void ParticleEmitter::update(float dt) {
         p.pos.x += p.vel.x * dt;
         p.pos.y += p.vel.y * dt;
         p.rotation += p.angular_vel * dt;
+    }
+
+    if (!emitting || amount <= 0 || lifetime <= 0.0f) return;
+
+    // 2. Steady stream (explosiveness == 0)
+    if (explosiveness <= 0.001f) {
+        float rate = static_cast<float>(amount) / lifetime;
+        emit_accum += rate * dt;
+
+        while (emit_accum >= 1.0f) {
+            if (!emit_one(*this)) {
+                emit_accum = 1.0f; // Cap backlog until a slot frees up
+                break;
+            }
+            emit_accum -= 1.0f;
+            emitted_in_cycle++;
+
+            if (one_shot && emitted_in_cycle >= amount) {
+                emitting = false;
+                break;
+            }
+        }
+        return;
+    }
+
+    // 3. Burst / explosive mode (explosiveness > 0)
+    cycle_timer += dt;
+
+    if (explosiveness >= 0.999f) {
+        if (emitted_in_cycle == 0) {
+            for (int i = 0; i < amount; ++i) {
+                if (!emit_one(*this)) break;
+            }
+            emitted_in_cycle = amount;
+            if (one_shot) {
+                emitting = false;
+                return;
+            }
+        }
+    } else if (emitted_in_cycle < amount) {
+        float active_window = lifetime * (1.0f - explosiveness);
+        float rate = static_cast<float>(amount) / active_window;
+        emit_accum += rate * dt;
+
+        while (emit_accum >= 1.0f && emitted_in_cycle < amount) {
+            if (!emit_one(*this)) {
+                emit_accum = 1.0f;
+                break;
+            }
+            emit_accum -= 1.0f;
+            emitted_in_cycle++;
+        }
+
+        if (one_shot && emitted_in_cycle >= amount) {
+            emitting = false;
+            return;
+        }
+    }
+
+    // Reset for next periodic burst when looping
+    if (!one_shot && cycle_timer >= lifetime) {
+        cycle_timer = std::fmod(cycle_timer, lifetime);
+        emitted_in_cycle = 0;
+        emit_accum = 0.0f;
     }
 }
 

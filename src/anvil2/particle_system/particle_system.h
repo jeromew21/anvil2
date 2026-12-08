@@ -54,6 +54,7 @@ struct ParticleEmitter {
     // --- Runtime State ---
     std::vector<Particle> pool;
     float emit_accum = 0.0f;
+    float cycle_timer = 0.0f;
     int emitted_in_cycle = 0;
 
     void restart();
