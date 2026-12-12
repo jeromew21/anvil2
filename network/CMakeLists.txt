@@ -14,11 +14,12 @@ if (EMSCRIPTEN)
 else()
     target_compile_definitions(anvil2_net PUBLIC ANVIL2_USE_IXWEBSOCKET=1)
 
-    # 1. Embed cacert.pem privately inside anvil2_net
     set(CACERT_PEM_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cacert.pem")
     set(CACERT_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
-    file(READ "${CACERT_PEM_PATH}" CACERT_CONTENT)
+    file(READ "${CACERT_PEM_PATH}" CACERT_HEX HEX)
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," CACERT_BYTES "${CACERT_HEX}")
+
     configure_file(
         "${CMAKE_CURRENT_SOURCE_DIR}/cacert.h.in"
         "${CACERT_GENERATED_DIR}/cacert.h"
@@ -43,13 +44,20 @@ else()
         set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
         set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "" FORCE)
 
+        set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
         FetchContent_Declare(
             mbedtls
             GIT_REPOSITORY https://github.com/Mbed-TLS/mbedtls.git
-            GIT_TAG        v3.6.2
+            GIT_TAG        v2.28.9
             GIT_SHALLOW    TRUE
         )
         FetchContent_MakeAvailable(mbedtls)
+        unset(CMAKE_POLICY_VERSION_MINIMUM)
+
+        set(MBEDTLS_INCLUDE_DIRS "${mbedtls_SOURCE_DIR}/include" CACHE PATH "" FORCE)
+        set(MBEDTLS_LIBRARY mbedtls CACHE STRING "" FORCE)
+        set(MBEDX509_LIBRARY mbedx509 CACHE STRING "" FORCE)
+        set(MBEDCRYPTO_LIBRARY mbedcrypto CACHE STRING "" FORCE)
 
         set(USE_MBED_TLS ON CACHE BOOL "" FORCE)
         set(USE_OPEN_SSL OFF CACHE BOOL "" FORCE)
@@ -60,6 +68,6 @@ else()
     target_link_libraries(anvil2_net PRIVATE ixwebsocket::ixwebsocket)
 
     if (WIN32)
-        target_link_libraries(anvil2_net PRIVATE ws2_32 crypt32)
+        target_link_libraries(anvil2_net PRIVATE ws2_32 crypt32 bcrypt)
     endif()
 endif()

@@ -1,9 +1,11 @@
 #pragma once
 #include <string>
 
-inline const std::string& get_ca_certs_() {
-    static const std::string certs = R"PEM(
-@CACERT_CONTENT@
-)PEM";
+inline const std::string &get_ca_certs_() {
+    static constexpr unsigned char raw[] = { 
+        @CACERT_BYTES@ 
+    };
+    static const std::string certs(reinterpret_cast<const char *>(raw),
+                                   sizeof(raw));
     return certs;
 }
