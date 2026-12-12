@@ -39,20 +39,12 @@ else()
         set(USE_OPEN_SSL OFF CACHE BOOL "" FORCE)
         set(USE_MBED_TLS OFF CACHE BOOL "" FORCE)
     else()
-        include(FetchContent)
         set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
         set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
         set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "" FORCE)
 
         set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
         add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/external/mbedtls-2.28.9")
-        # FetchContent_Declare(
-        #     mbedtls
-        #     GIT_REPOSITORY https://github.com/Mbed-TLS/mbedtls.git
-        #     GIT_TAG        v2.28.9
-        #     GIT_SHALLOW    TRUE
-        # )
-        # FetchContent_MakeAvailable(mbedtls)
         unset(CMAKE_POLICY_VERSION_MINIMUM)
 
         set(MBEDTLS_INCLUDE_DIRS "${mbedtls_SOURCE_DIR}/include" CACHE PATH "" FORCE)
