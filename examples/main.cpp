@@ -7,9 +7,10 @@
  * - anvil2 utilities (signal, defer, random)
  */
 #include "anvil2/defer/defer.hpp"
+#include "anvil2/network/websocket/websocket.h"
+#include "anvil2/particle_system/particle_system.h"
 #include "anvil2/random/random.hpp"
 #include "anvil2/signal/signal.hpp"
-#include "anvil2/particle_system/particle_system.h"
 
 #include <ankerl/unordered_dense.h>
 #include <moodycamel/concurrentqueue.h>
@@ -22,6 +23,26 @@
 #include <fmt/core.h>
 
 #include <sol/sol.hpp>
+
+WebSocket ws;
+
+void initNetwork() {
+    ws.on_open([]() {
+        spdlog::info("WebSocket connected.");
+        ws.send_text(R"({"type":"join"})");
+    });
+
+    ws.on_message([](std::span<const uint8_t> data, bool isBinary) {
+        if (!isBinary) {
+            std::string_view text(reinterpret_cast<const char *>(data.data()),
+                                  data.size());
+            std::cout << "Received: " << text << "\n";
+        }
+    });
+
+    // ws.connect("wss://echo.websocket.events");
+    ws.connect("wss://ws.postman-echo.com/raw");
+}
 
 ParticleEmitter make_confetti_emitter(Vector2 pos) {
     ParticleEmitter e{
@@ -65,6 +86,8 @@ int main(int argc, char *argv[]) {
 
     Signal<> signal;
 
+    SetTraceLogLevel(LOG_NONE);
+
     Defer defer([&] {
         fmt::println("Deferred execution");
 
@@ -103,6 +126,8 @@ int main(int argc, char *argv[]) {
     signal.emit();
     auto confetti = make_confetti_emitter({640.0f, 700.0f});
 
+    initNetwork();
+
     InitWindow(screenWidth, screenHeight,
                "raylib [core] example - basic window");
 
@@ -118,6 +143,7 @@ int main(int argc, char *argv[]) {
         //----------------------------------------------------------------------------------
         // TODO: Update your variables here
         //----------------------------------------------------------------------------------
+        ws.poll();
 
         // Draw
         //----------------------------------------------------------------------------------
