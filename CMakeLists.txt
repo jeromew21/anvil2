@@ -12,7 +12,7 @@ option(ANVIL2_BUILD_BOX2D "Build Box2D support" ON)
 option(ANVIL2_BUILD_EXAMPLES "Build examples" ON)
 option(ANVIL2_BUILD_DOCS "Build documentation" OFF)
 option(ANVIL2_BUILD_SDL "Build SDL" ON)
-option(ANVIL2_BUILD_WEBSOCKET_CLIENT "Build WebSocket client" ON)
+option(ANVIL2_BUILD_NET "Build network libraries" ON)
 
 option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
 
@@ -32,7 +32,6 @@ set(FMT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/fmt-12.1.0")
 set(PHYSFS_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/physfs")
 set(FRAMEFLOW_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/frameflow")
 set(SPDLOG_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/spdlog-1.17.0")
-set(IXWEBSOCKET_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/IXWebSocket-13.0.0")
 
 if (ANVIL2_BUILD_SDL)
     set(SDL_SHARED OFF CACHE BOOL "" FORCE)
@@ -70,6 +69,10 @@ add_subdirectory("${FRAMEFLOW_PATH}")
 set(SPDLOG_FMT_EXTERNAL ON CACHE BOOL "" FORCE)
 add_subdirectory("${SPDLOG_PATH}")
 
+if (ANVIL2_BUILD_NET)
+    add_subdirectory("network")
+endif()
+
 if (ANVIL2_BUILD_LUA)
     set(LUA_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/Lua-5.4.7")
     set(SOL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/sol2")
@@ -81,7 +84,6 @@ if (ANVIL2_BUILD_BOX2D)
     set(BOX2D_PATH "${CMAKE_CURRENT_SOURCE_DIR}/external/box2d-3.2.0")
     add_subdirectory("${BOX2D_PATH}")
 endif()
-
 
 set(ANVIL_SOURCES
     "${IMGUI_PATH}/imgui.h"
@@ -100,7 +102,6 @@ set(ANVIL_SOURCES
     src/anvil2/random/random.cpp
     src/anvil2/tween/tween.cpp
     src/anvil2/particle_system/particle_system.cpp
-    src/anvil2/network/websocket/websocket.cpp
 )
 
 add_library(anvil2 STATIC ${ANVIL_SOURCES})
@@ -125,69 +126,9 @@ target_link_libraries(anvil2 PUBLIC
     SDL3::SDL3
 )
 
-if (ANVIL2_BUILD_WEBSOCKET_CLIENT)
-    if (EMSCRIPTEN)
-        # Web: Use browser-native WebSockets via Emscripten (zero third-party libs)
-        target_compile_definitions(anvil2 PRIVATE ANVIL2_USE_EMSCRIPTEN_WS=1)
-        target_link_options(anvil2 PRIVATE "-lwebsocket.js")
-
-    else()
-        # Read cacert.pem at CMake configure time and generate cacert.h into the build folder
-        set(CACERT_PEM_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cacert.pem")
-        set(CACERT_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-
-        file(READ "${CACERT_PEM_PATH}" CACERT_CONTENT)
-        configure_file(
-            "${CMAKE_CURRENT_SOURCE_DIR}/cacert.h.in"
-            "${CACERT_GENERATED_DIR}/cacert.h"
-            @ONLY
-        )
-
-        # Make #include "cacert.h" available to your target and re-run CMake if cacert.pem changes
-        target_include_directories(anvil2 PRIVATE "${CACERT_GENERATED_DIR}")
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CACERT_PEM_PATH}")
-
-        # Native (Windows, macOS, Linux): Use IXWebSocket
-        target_compile_definitions(anvil2 PRIVATE ANVIL2_USE_IXWEBSOCKET=1)
-
-        set(USE_TLS ON CACHE BOOL "" FORCE)
-        set(USE_ZLIB OFF CACHE BOOL "" FORCE) # Keep OFF unless you need permessage-deflate
-        set(IXWEBSOCKET_INSTALL OFF CACHE BOOL "" FORCE)
-
-        if (APPLE)
-            # macOS / iOS: Built-in SecureTransport (no external TLS library needed)
-            set(USE_SECURE_TRANSPORT ON CACHE BOOL "" FORCE)
-            set(USE_OPEN_SSL OFF CACHE BOOL "" FORCE)
-            set(USE_MBED_TLS OFF CACHE BOOL "" FORCE)
-
-        else()
-            # Windows & Linux: Fetch MbedTLS automatically (pure C, no vcpkg/OpenSSL needed)
-            set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
-            set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
-            set(MBEDTLS_FATAL_WARNINGS OFF CACHE BOOL "" FORCE)
-
-            FetchContent_Declare(
-                mbedtls
-                GIT_REPOSITORY https://github.com/Mbed-TLS/mbedtls.git
-                GIT_TAG        v3.6.2
-                GIT_SHALLOW    TRUE
-            )
-            FetchContent_MakeAvailable(mbedtls)
-
-            set(USE_MBED_TLS ON CACHE BOOL "" FORCE)
-            set(USE_OPEN_SSL OFF CACHE BOOL "" FORCE)
-            set(USE_SECURE_TRANSPORT OFF CACHE BOOL "" FORCE)
-        endif()
-      
-        add_subdirectory("${IXWEBSOCKET_PATH}")
-        target_link_libraries(anvil2 PRIVATE ixwebsocket::ixwebsocket)
-
-        if (WIN32)
-            target_link_libraries(anvil2 PRIVATE ws2_32 crypt32)
-        endif()
-    endif()
+if (ANVIL2_BUILD_NET)
+    target_link_libraries(anvil2 PUBLIC anvil2_net)
 endif()
-
 
 if (ANVIL2_BUILD_LUA)
     target_link_libraries(anvil2 PUBLIC lua_static sol2::sol2)
