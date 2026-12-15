@@ -48,6 +48,12 @@ struct LayoutNode {
         return this;
     }
 
+    LayoutNode *stretch(float x, float y) {
+        frameflow::Node *node = frameflow::get_node(layout_system_, node_id_);
+        node->stretch = {x, y};
+        return this;
+    }
+
     LayoutNode *minimum_size(float width, float height) {
         frameflow::Node *node = frameflow::get_node(layout_system_, node_id_);
         node->minimum_size = {width, height};
