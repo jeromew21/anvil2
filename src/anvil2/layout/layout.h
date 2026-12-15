@@ -16,7 +16,9 @@ struct CanvasLayer {
 
 struct LayoutNode {
     LayoutNode() = default;
-    ~LayoutNode() = default;
+    virtual ~LayoutNode() = default;
+
+    LayoutNode *parent{nullptr};
 
     std::vector<LayoutNode *> children;
 
@@ -56,6 +58,28 @@ struct LayoutNode {
         frameflow::Node *node = frameflow::get_node(layout_system_, node_id_);
         node->bounds = {{x, y}, {width, height}};
         return this;
+    }
+
+    void delete_self() {
+        frameflow::delete_node(this->layout_system_, this->node_id_);
+        if (this->parent) {
+            auto &siblings = this->parent->children;
+            siblings.erase(std::remove(siblings.begin(), siblings.end(), this), siblings.end());
+        }
+        for (LayoutNode *child : children) {
+            delete child;
+        }
+        delete this;
+    }
+
+    void reparent(LayoutNode *new_parent) {
+        frameflow::reparent_node(layout_system_, node_id_, new_parent->node_id_);
+        if (this->parent) {
+            auto &siblings = this->parent->children;
+            siblings.erase(std::remove(siblings.begin(), siblings.end(), this), siblings.end());
+        }
+        this->parent = new_parent;
+        this->parent->children.push_back(this);
     }
 
 private:
