@@ -79,15 +79,44 @@ add_subdirectory("${FRAMEFLOW_PATH}")
 set(SPDLOG_FMT_EXTERNAL ON CACHE BOOL "" FORCE)
 add_subdirectory("${SPDLOG_PATH}")
 
-if (ANVIL2_BUILD_BOX2D)
+set(ANVIL_CORE_SOURCES
+  src/anvil2/math/vec2.hpp
+  src/anvil2/math/vec2.cpp
+
+  src/anvil2/layout/layout.h
+  src/anvil2/layout/layout.cpp
+
+  src/anvil2/random/random.hpp
+  src/anvil2/random/random.cpp
+
+  src/anvil2/tween/tween.hpp
+  src/anvil2/tween/tween.cpp
+
+  src/anvil2/particle_system/particle_system.h
+  src/anvil2/particle_system/particle_system.cpp
+)
+
+add_library(anvil2_core STATIC ${ANVIL_CORE_SOURCES})
+
+target_include_directories(anvil2_core PUBLIC
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+  target_compile_options(anvil2_core PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+  )
+elseif(MSVC)
+  target_compile_options(anvil2_core PRIVATE
+    /W4
+  )
 endif()
 
-set(ANVIL_CORE_SOURCES
-  src/anvil2/math/vec2.cpp
-  src/anvil2/layout/layout.cpp
-  src/anvil2/random/random.cpp
-  src/anvil2/tween/tween.cpp
-  src/anvil2/particle_system/particle_system.cpp
+target_link_libraries(anvil2_core PUBLIC
+  raylib # for particle system
+  frameflow::frameflow # for layout abstraction
 )
 
 set(ANVIL_SOURCES
@@ -104,8 +133,6 @@ set(ANVIL_SOURCES
   "${RLIMGUI_PATH}/rlImGui.cpp"
 )
 
-add_library(anvil2_core STATIC ${ANVIL_CORE_SOURCES})
-
 add_library(anvil2 STATIC ${ANVIL_SOURCES})
 
 target_include_directories(anvil2 PUBLIC
@@ -115,20 +142,9 @@ target_include_directories(anvil2 PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/external/include" # header-only libraries
 )
 
-target_include_directories(anvil2_core PUBLIC
-  "${CMAKE_CURRENT_SOURCE_DIR}/src"
-)
-
-target_link_libraries(anvil2_core PUBLIC
-  raylib # for particle system
-  frameflow::frameflow # for layout abstraction
-)
-
 target_link_libraries(anvil2 PUBLIC
-  raylib
   freetype
   harfbuzz
-  frameflow::frameflow
   fmt::fmt
   PhysFS::PhysFS
   spdlog::spdlog
@@ -167,17 +183,5 @@ if (ANVIL2_BUILD_DOCS)
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
     COMMENT "Generating documentation"
     VERBATIM
-  )
-endif()
-
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
-  target_compile_options(anvil2_core PRIVATE
-    -Wall
-    -Wextra
-    -Wpedantic
-  )
-elseif(MSVC)
-  target_compile_options(anvil2_core PRIVATE
-    /W4
   )
 endif()

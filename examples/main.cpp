@@ -5,6 +5,7 @@
  * - ImGui integration
  * - Lua integration
  * - anvil2 utilities (signal, defer, random)
+ * - WebSocket connection with anvil2_net
  */
 #include "anvil2/defer/defer.hpp"
 #include "anvil2/network/websocket/websocket.h"
