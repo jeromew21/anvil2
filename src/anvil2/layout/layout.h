@@ -64,7 +64,8 @@ struct LayoutNode {
         frameflow::delete_node(this->layout_system_, this->node_id_);
         if (this->parent) {
             auto &siblings = this->parent->children;
-            siblings.erase(std::remove(siblings.begin(), siblings.end(), this), siblings.end());
+            siblings.erase(std::remove(siblings.begin(), siblings.end(), this),
+                           siblings.end());
         }
         for (LayoutNode *child : children) {
             delete child;
@@ -73,16 +74,18 @@ struct LayoutNode {
     }
 
     void reparent(LayoutNode *new_parent) {
-        frameflow::reparent_node(layout_system_, node_id_, new_parent->node_id_);
+        frameflow::reparent_node(layout_system_, node_id_,
+                                 new_parent->node_id_);
         if (this->parent) {
             auto &siblings = this->parent->children;
-            siblings.erase(std::remove(siblings.begin(), siblings.end(), this), siblings.end());
+            siblings.erase(std::remove(siblings.begin(), siblings.end(), this),
+                           siblings.end());
         }
         this->parent = new_parent;
         this->parent->children.push_back(this);
     }
 
-private:
+  private:
     virtual frameflow::NodeId init_(LayoutNode *parent) = 0;
 };
 
